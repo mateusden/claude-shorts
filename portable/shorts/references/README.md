@@ -1,0 +1,1 @@
+The canonical reference documents are in the repository's top-level `references/` directory. Run `bash adapters/install.sh` to copy them into this skill package.
