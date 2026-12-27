@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install the portable Shorts skill for OpenCode and Antigravity,
-# and package it for upload as a Claude Desktop custom skill.
+# and package a complete skill folder for Claude Desktop upload.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -9,22 +9,24 @@ SOURCE="$ROOT/portable/shorts"
 
 install_skill() {
   local target="$1"
-  mkdir -p "$target"
+  mkdir -p "$target"/{references,scripts,remotion}
   cp "$SOURCE/SKILL.md" "$target/SKILL.md"
-  mkdir -p "$target/references" "$target/scripts" "$target/remotion"
   cp "$ROOT"/references/*.md "$target/references/"
   cp "$ROOT"/scripts/*.sh "$ROOT"/scripts/*.py "$target/scripts/"
-  cp "$ROOT"/remotion/package.json "$ROOT"/remotion/package-lock.json "$ROOT"/remotion/*.mjs "$ROOT"/remotion/*.ts "$target/remotion/" 2>/dev/null || true
-  cp -R "$ROOT/remotion/src" "$target/remotion/"
-  cp -R "$ROOT/remotion/public" "$target/remotion/"
+  cp "$ROOT"/remotion/package.json "$ROOT"/remotion/package-lock.json "$ROOT"/remotion/remotion.config.ts "$ROOT"/remotion/tsconfig.json "$ROOT"/remotion/render.mjs "$target/remotion/"
+  cp -R "$ROOT/remotion/src" "$ROOT/remotion/public" "$target/remotion/"
+  chmod +x "$target"/scripts/*.sh "$target"/scripts/*.py
 }
 
 install_skill "$HOME/.opencode/skills/shorts"
 install_skill "$HOME/.agents/skills/shorts"
 
 mkdir -p "$ROOT/dist"
+STAGING="$(mktemp -d)"
+trap 'rm -rf "$STAGING"' EXIT
+install_skill "$STAGING/shorts"
 if command -v zip >/dev/null 2>&1; then
-  (cd "$ROOT/portable" && zip -qr "$ROOT/dist/claude-desktop-shorts.zip" shorts)
+  (cd "$STAGING" && zip -qr "$ROOT/dist/claude-desktop-shorts.zip" shorts)
 else
   echo "The 'zip' utility is required to package the Claude Desktop skill." >&2
   exit 1
@@ -33,4 +35,5 @@ fi
 echo "Installed OpenCode skill: $HOME/.opencode/skills/shorts"
 echo "Installed Antigravity skill: $HOME/.agents/skills/shorts"
 echo "Claude Desktop package: $ROOT/dist/claude-desktop-shorts.zip"
-echo "Note: local execution/filesystem access in Claude Desktop requires a suitable local MCP connection."
+echo "IMPORTANT: uploading the skill does not grant local shell/filesystem access."
+echo "Claude Desktop still needs a trusted local MCP bridge for local video processing."
