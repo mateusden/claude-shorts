@@ -1,39 +1,27 @@
 #!/usr/bin/env bash
-# Install the portable Shorts skill for OpenCode and Antigravity,
-# and package a complete skill folder for Claude Desktop upload.
+# Install one shared Agent Skill for OpenCode and Antigravity.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SOURCE="$ROOT/portable/shorts"
+TARGET="$HOME/.agents/skills/shorts"
+
 [[ -f "$SOURCE/SKILL.md" ]] || { echo "Missing portable/shorts/SKILL.md" >&2; exit 1; }
 
-install_skill() {
-  local target="$1"
-  mkdir -p "$target"/{references,scripts,remotion}
-  cp "$SOURCE/SKILL.md" "$target/SKILL.md"
-  cp "$ROOT"/references/*.md "$target/references/"
-  cp "$ROOT"/scripts/*.sh "$ROOT"/scripts/*.py "$target/scripts/"
-  cp "$ROOT"/remotion/package.json "$ROOT"/remotion/package-lock.json "$ROOT"/remotion/remotion.config.ts "$ROOT"/remotion/tsconfig.json "$ROOT"/remotion/render.mjs "$target/remotion/"
-  cp -R "$ROOT/remotion/src" "$ROOT/remotion/public" "$target/remotion/"
-  chmod +x "$target"/scripts/*.sh "$target"/scripts/*.py
-}
-
-install_skill "$HOME/.opencode/skills/shorts"
-install_skill "$HOME/.agents/skills/shorts"
-
-mkdir -p "$ROOT/dist"
-STAGING="$(mktemp -d)"
-trap 'rm -rf "$STAGING"' EXIT
-install_skill "$STAGING/shorts"
-if command -v zip >/dev/null 2>&1; then
-  (cd "$STAGING" && zip -qr "$ROOT/dist/claude-desktop-shorts.zip" shorts)
-else
-  echo "The 'zip' utility is required to package the Claude Desktop skill." >&2
-  exit 1
+mkdir -p "$TARGET"/{references,scripts,remotion}
+cp "$SOURCE/SKILL.md" "$TARGET/SKILL.md"
+cp "$ROOT"/references/*.md "$TARGET/references/"
+cp "$ROOT"/scripts/*.sh "$ROOT"/scripts/*.py "$TARGET/scripts/"
+cp "$ROOT/setup.sh" "$TARGET/setup.sh"
+cp "$ROOT"/remotion/package.json "$ROOT"/remotion/package-lock.json "$ROOT"/remotion/remotion.config.ts "$ROOT"/remotion/tsconfig.json "$ROOT"/remotion/render.mjs "$TARGET/remotion/"
+cp -R "$ROOT/remotion/src" "$TARGET/remotion/"
+if [[ -d "$ROOT/remotion/public" ]]; then
+  cp -R "$ROOT/remotion/public" "$TARGET/remotion/"
 fi
+chmod +x "$TARGET"/scripts/*.sh "$TARGET"/scripts/*.py "$TARGET/setup.sh"
 
-echo "Installed OpenCode skill: $HOME/.opencode/skills/shorts"
-echo "Installed Antigravity skill: $HOME/.agents/skills/shorts"
-echo "Claude Desktop package: $ROOT/dist/claude-desktop-shorts.zip"
-echo "IMPORTANT: uploading the skill does not grant local shell/filesystem access."
-echo "Claude Desktop still needs a trusted local MCP bridge for local video processing."
+echo "Installed shared skill: $TARGET"
+echo "OpenCode discovers ~/.agents/skills automatically."
+echo "Antigravity discovers ~/.agents/skills automatically."
+echo "Restart/reload both apps or start a new agent session."
+echo "Run dependencies setup once when ready: bash '$TARGET/setup.sh'"
