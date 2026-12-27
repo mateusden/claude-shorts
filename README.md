@@ -73,6 +73,18 @@ bash install.sh
 - Runs `npm install` in the `remotion/` directory
 - Checks for system dependencies (FFmpeg, jq)
 
+## Multi-Agent Support
+
+The original Claude Code workflow remains available. Portable Agent Skills adapters are also included for:
+
+- **OpenCode:** `.opencode/skills/shorts/SKILL.md`
+- **Google Antigravity:** `.agents/skills/shorts/SKILL.md`
+- **Claude Desktop:** build an uploadable skill package with `bash adapters/install.sh`
+
+OpenCode and Antigravity can use the same processing scripts and Remotion renderer from a local workspace. Claude Desktop custom-skill upload alone does **not** grant access to local shell commands or arbitrary files; running the full local pipeline there requires a trusted local MCP bridge with filesystem and command capabilities. The adapter documentation explains this boundary.
+
+See [adapters/README.md](adapters/README.md) for installation details. The adapters preserve the same ten-stage pipeline; they do not replace the media-processing engine.
+
 ## Usage
 
 In Claude Code, invoke the skill:
